@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mock New Relic API</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: #1d252c;
+      color: #fafbfb;
+      min-height: 100vh;
+    }
+
+    .header {
+      background: #000;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 1px solid #2a3744;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .logo svg {
+      width: 32px;
+      height: 32px;
+    }
+
+    .badge {
+      background: #1ce783;
+      color: #000;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .nav {
+      display: flex;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .nav-btn {
+      padding: 8px 16px;
+      background: transparent;
+      border: 1px solid #2a3744;
+      color: #8e9ba8;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+
+    .nav-btn:hover, .nav-btn.active {
+      background: #2a3744;
+      color: #fafbfb;
+      border-color: #3a4754;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 24px;
+    }
+
+    .card {
+      background: #22353c;
+      border-radius: 8px;
+      padding: 20px;
+      border: 1px solid #2a3744;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #2a3744;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #fafbfb;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .status-dot.green { background: #1ce783; }
+    .status-dot.yellow { background: #ffd93d; }
+    .status-dot.red { background: #ff6b6b; }
+    .status-dot.gray { background: #8e9ba8; }
+
+    .endpoints-list {
+      list-style: none;
+    }
+
+    .endpoint {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      margin: 4px 0;
+      background: #1d252c;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .endpoint:hover {
+      background: #2a3744;
+    }
+
+    .method {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 4px;
+      min-width: 50px;
+      text-align: center;
+    }
+
+    .method-get { background: #1ce783; color: #000; }
+    .method-post { background: #ffd93d; color: #000; }
+    .method-put { background: #70b8ff; color: #000; }
+    .method-delete { background: #ff6b6b; color: #fff; }
+
+    .endpoint-path {
+      font-family: 'Monaco', 'Menlo', monospace;
+      font-size: 13px;
+      color: #b9c5d0;
+    }
+
+    .input-group {
+      margin-bottom: 12px;
+    }
+
+    .input-group label {
+      display: block;
+      font-size: 12px;
+      color: #8e9ba8;
+      margin-bottom: 6px;
+    }
+
+    .input-group input,
+    .input-group textarea,
+    .input-group select {
+      width: 100%;
+      padding: 10px 12px;
+      background: #1d252c;
+      border: 1px solid #2a3744;
+      border-radius: 4px;
+      color: #fafbfb;
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    .input-group textarea {
+      font-family: 'Monaco', 'Menlo', monospace;
+      font-size: 12px;
+      min-height: 100px;
+      resize: vertical;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: #1ce783;
+      color: #000;
+    }
+
+    .btn-primary:hover {
+      background: #17c974;
+    }
+
+    .btn-secondary {
+      background: #2a3744;
+      color: #fafbfb;
+    }
+
+    .btn-secondary:hover {
+      background: #3a4754;
+    }
+
+    .response-area {
+      margin-top: 16px;
+      background: #1d252c;
+      border-radius: 4px;
+      padding: 12px;
+      max-height: 300px;
+      overflow: auto;
+    }
+
+    .response-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .response-status {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+
+    .response-status.success { background: #1ce783; color: #000; }
+    .response-status.error { background: #ff6b6b; color: #fff; }
+
+    .response-body {
+      font-family: 'Monaco', 'Menlo', monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      color: #b9c5d0;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: #22353c;
+      border-radius: 8px;
+      padding: 16px;
+      border: 1px solid #2a3744;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: #1ce783;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: #8e9ba8;
+      margin-top: 4px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 16px;
+    }
+
+    .tab {
+      padding: 8px 16px;
+      background: transparent;
+      border: none;
+      color: #8e9ba8;
+      cursor: pointer;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+
+    .tab.active {
+      background: #2a3744;
+      color: #fafbfb;
+    }
+
+    .tab:hover:not(.active) {
+      background: #1d252c;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Applications View Styles */
+    .app-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .app-card {
+      background: #22353c;
+      border-radius: 8px;
+      border: 1px solid #2a3744;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .app-card:hover {
+      border-color: #1ce783;
+    }
+
+    .app-card.expanded {
+      border-color: #1ce783;
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      background: #1d252c;
+    }
+
+    .app-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .app-name {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .app-language {
+      font-size: 12px;
+      padding: 4px 8px;
+      background: #2a3744;
+      border-radius: 4px;
+      color: #8e9ba8;
+    }
+
+    .app-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .health-badge {
+      padding: 4px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .health-badge.green { background: rgba(28, 231, 131, 0.2); color: #1ce783; }
+    .health-badge.yellow { background: rgba(255, 217, 61, 0.2); color: #ffd93d; }
+    .health-badge.red { background: rgba(255, 107, 107, 0.2); color: #ff6b6b; }
+
+    .app-body {
+      padding: 20px;
+    }
+
+    /* RED Metrics */
+    .red-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .metric-card {
+      background: #1d252c;
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: #8e9ba8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .metric-value {
+      font-size: 32px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .metric-value.rate { color: #70b8ff; }
+    .metric-value.errors { color: #ff6b6b; }
+    .metric-value.duration { color: #1ce783; }
+
+    .metric-unit {
+      font-size: 12px;
+      color: #8e9ba8;
+    }
+
+    /* Metrics Chart */
+    .metric-chart {
+      background: #1d252c;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .chart-title {
+      font-size: 13px;
+      color: #8e9ba8;
+      margin-bottom: 12px;
+    }
+
+    .chart-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      height: 60px;
+    }
+
+    .chart-bar {
+      flex: 1;
+      background: #1ce783;
+      border-radius: 2px 2px 0 0;
+      min-height: 4px;
+      transition: height 0.3s;
+    }
+
+    .chart-bar.error {
+      background: #ff6b6b;
+    }
+
+    /* App Details Grid */
+    .app-details {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .detail-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: #1d252c;
+      border-radius: 4px;
+    }
+
+    .detail-label {
+      font-size: 13px;
+      color: #8e9ba8;
+    }
+
+    .detail-value {
+      font-size: 13px;
+      color: #fafbfb;
+      font-weight: 500;
+    }
+
+    /* Metrics Section */
+    .metrics-section {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid #2a3744;
+    }
+
+    .metrics-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .metrics-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #fafbfb;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    .metric-item {
+      background: #1d252c;
+      border-radius: 8px;
+      padding: 14px;
+      border-left: 3px solid #1ce783;
+    }
+
+    .metric-item.error-metric {
+      border-left-color: #ff6b6b;
+    }
+
+    .metric-item.perf-metric {
+      border-left-color: #70b8ff;
+    }
+
+    .metric-item.cpu-metric {
+      border-left-color: #ffd93d;
+    }
+
+    .metric-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #fafbfb;
+      margin-bottom: 8px;
+    }
+
+    .metric-values {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .metric-value-tag {
+      font-size: 11px;
+      padding: 3px 8px;
+      background: #2a3744;
+      border-radius: 4px;
+      color: #8e9ba8;
+    }
+
+    .load-metrics-btn {
+      padding: 6px 12px;
+      font-size: 12px;
+      background: #2a3744;
+      border: 1px solid #3a4754;
+      color: #fafbfb;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .load-metrics-btn:hover {
+      background: #3a4754;
+    }
+
+    /* Apdex Score */
+    .apdex-container {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px;
+      background: #1d252c;
+      border-radius: 8px;
+      margin-top: 16px;
+    }
+
+    .apdex-score {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .apdex-score::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 4px solid #2a3744;
+    }
+
+    .apdex-score::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 4px solid transparent;
+      border-top-color: var(--apdex-color, #1ce783);
+      transform: rotate(calc(var(--apdex-rotation, 0) * 1deg));
+    }
+
+    .apdex-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--apdex-color, #1ce783);
+    }
+
+    .apdex-label {
+      font-size: 10px;
+      color: #8e9ba8;
+      text-transform: uppercase;
+    }
+
+    .apdex-details {
+      flex: 1;
+    }
+
+    .apdex-details h4 {
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .apdex-details p {
+      font-size: 12px;
+      color: #8e9ba8;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 768px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      .red-metrics {
+        grid-template-columns: 1fr;
+      }
+      .app-details {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="32" height="32" rx="6" fill="#1ce783"/>
+        <path d="M8 16h4v8H8v-8zm6-4h4v12h-4V12zm6-4h4v16h-4V8z" fill="#000"/>
+      </svg>
+      <span>Mock New Relic</span>
+    </div>
+    <span class="badge">MOCK SERVER</span>
+    <nav class="nav">
+      <button class="nav-btn active" onclick="showView('apps')">Applications</button>
+      <button class="nav-btn" onclick="showView('metrics')">Metrics</button>
+      <button class="nav-btn" onclick="showView('keys')">API Keys</button>
+      <button class="nav-btn" onclick="showView('api')">API Explorer</button>
+    </nav>
+  </header>
+
+  <div class="container">
+    <!-- Applications View -->
+    <div id="apps-view">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="appCount">3</div>
+          <div class="stat-label">Applications</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" style="color: #70b8ff;" id="totalThroughput">2,600</div>
+          <div class="stat-label">Total RPM</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" style="color: #ff6b6b;" id="avgErrorRate">0.9%</div>
+          <div class="stat-label">Avg Error Rate</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="avgResponseTime">138ms</div>
+          <div class="stat-label">Avg Response Time</div>
+        </div>
+      </div>
+
+      <div class="app-list" id="appList">
+        <!-- Apps loaded dynamically -->
+      </div>
+    </div>
+
+    <!-- Metrics View -->
+    <div id="metrics-view" class="hidden">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="metricsAppCount">3</div>
+          <div class="stat-label">Applications</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" style="color: #70b8ff;" id="totalMetrics">8</div>
+          <div class="stat-label">Metric Types</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" style="color: #ffd93d;" id="totalValues">24</div>
+          <div class="stat-label">Metric Values</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="avgApdex">0.92</div>
+          <div class="stat-label">Avg Apdex</div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card" style="grid-column: 1 / -1;">
+          <div class="card-header">
+            <h2 class="card-title">Metrics by Application</h2>
+            <button class="btn btn-secondary" onclick="loadAllMetrics()">Refresh All</button>
+          </div>
+          <div id="all-metrics-container">
+            <div style="color: #8e9ba8; padding: 20px; text-align: center;">Loading metrics...</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Common Metric Types</h2>
+          </div>
+          <div class="metrics-grid" style="margin-top: 16px;">
+            <div class="metric-item perf-metric">
+              <div class="metric-name">HttpDispatcher</div>
+              <div class="metric-values">
+                <span class="metric-value-tag">call_count</span>
+                <span class="metric-value-tag">average_response_time</span>
+                <span class="metric-value-tag">calls_per_minute</span>
+              </div>
+            </div>
+            <div class="metric-item error-metric">
+              <div class="metric-name">Errors/all</div>
+              <div class="metric-values">
+                <span class="metric-value-tag">error_count</span>
+                <span class="metric-value-tag">errors_per_minute</span>
+              </div>
+            </div>
+            <div class="metric-item cpu-metric">
+              <div class="metric-name">Memory/Heap/Used</div>
+              <div class="metric-values">
+                <span class="metric-value-tag">used_mb_by_host</span>
+              </div>
+            </div>
+            <div class="metric-item cpu-metric">
+              <div class="metric-name">CPU</div>
+              <div class="metric-values">
+                <span class="metric-value-tag">percent</span>
+              </div>
+            </div>
+            <div class="metric-item">
+              <div class="metric-name">Apdex</div>
+              <div class="metric-values">
+                <span class="metric-value-tag">score</span>
+                <span class="metric-value-tag">s</span>
+                <span class="metric-value-tag">t</span>
+                <span class="metric-value-tag">f</span>
+                <span class="metric-value-tag">count</span>
+              </div>
+            </div>
+            <div class="metric-item perf-metric">
+              <div class="metric-name">WebTransaction</div>
+              <div class="metric-values">
+                <span class="metric-value-tag">average_response_time</span>
+                <span class="metric-value-tag">calls_per_minute</span>
+                <span class="metric-value-tag">call_count</span>
+              </div>
+            </div>
+            <div class="metric-item perf-metric">
+              <div class="metric-name">External/all</div>
+              <div class="metric-values">
+                <span class="metric-value-tag">average_response_time</span>
+                <span class="metric-value-tag">calls_per_minute</span>
+                <span class="metric-value-tag">call_count</span>
+              </div>
+            </div>
+            <div class="metric-item perf-metric">
+              <div class="metric-name">Datastore/all</div>
+              <div class="metric-values">
+                <span class="metric-value-tag">average_response_time</span>
+                <span class="metric-value-tag">calls_per_minute</span>
+                <span class="metric-value-tag">call_count</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Performance Summary</h2>
+          </div>
+          <div id="perf-summary" style="margin-top: 16px;">
+            <!-- Filled dynamically -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- API Keys View -->
+    <div id="keys-view" class="hidden">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="totalKeys">4</div>
+          <div class="stat-label">Total Keys</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" style="color: #70b8ff;" id="userKeys">2</div>
+          <div class="stat-label">User Keys</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" style="color: #ffd93d;" id="ingestKeys">1</div>
+          <div class="stat-label">Ingest Keys</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" style="color: #1ce783;" id="browserKeys">1</div>
+          <div class="stat-label">Browser Keys</div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <!-- Create New Key Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Create API Key</h2>
+          </div>
+
+          <div class="input-group">
+            <label>Key Name *</label>
+            <input type="text" id="newKeyName" placeholder="e.g., CI/CD Pipeline Key">
+          </div>
+
+          <div class="input-group">
+            <label>Key Type</label>
+            <select id="newKeyType">
+              <option value="USER">USER (NRAK-) - REST API Access</option>
+              <option value="INGEST">INGEST (NRII-) - Data Ingestion</option>
+              <option value="BROWSER">BROWSER (NRJS-) - Browser Monitoring</option>
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label>Notes (optional)</label>
+            <textarea id="newKeyNotes" placeholder="Description of what this key is used for..."></textarea>
+          </div>
+
+          <button class="btn btn-primary" onclick="createApiKey()">Create Key</button>
+
+          <!-- New Key Display (shown after creation) -->
+          <div id="newKeyDisplay" class="hidden" style="margin-top: 16px; padding: 16px; background: #1d252c; border-radius: 8px; border: 2px solid #1ce783;">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+              <span style="color: #1ce783; font-weight: 600;">Key Created Successfully!</span>
+            </div>
+            <div style="font-size: 12px; color: #ff6b6b; margin-bottom: 12px;">
+              Copy this key now - it won't be shown again!
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <input type="text" id="newKeyValue" readonly style="flex: 1; font-family: monospace; font-size: 13px;">
+              <button class="btn btn-secondary" onclick="copyKey()">Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Key Types Info Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">API Key Types</h2>
+          </div>
+
+          <div style="margin-bottom: 16px;">
+            <div class="key-type-info" style="background: #1d252c; padding: 12px; border-radius: 8px; margin-bottom: 12px; border-left: 3px solid #70b8ff;">
+              <div style="font-weight: 600; color: #70b8ff; margin-bottom: 4px;">USER (NRAK-)</div>
+              <div style="font-size: 13px; color: #8e9ba8;">Personal API keys for REST API access. Tied to a specific user and inherit their permissions.</div>
+            </div>
+            <div class="key-type-info" style="background: #1d252c; padding: 12px; border-radius: 8px; margin-bottom: 12px; border-left: 3px solid #ffd93d;">
+              <div style="font-weight: 600; color: #ffd93d; margin-bottom: 4px;">INGEST (NRII-)</div>
+              <div style="font-size: 13px; color: #8e9ba8;">License keys for sending telemetry data to New Relic. Used by APM agents and infrastructure monitoring.</div>
+            </div>
+            <div class="key-type-info" style="background: #1d252c; padding: 12px; border-radius: 8px; border-left: 3px solid #1ce783;">
+              <div style="font-weight: 600; color: #1ce783; margin-bottom: 4px;">BROWSER (NRJS-)</div>
+              <div style="font-size: 13px; color: #8e9ba8;">Keys for browser monitoring agent. Embedded in web pages to collect real user monitoring data.</div>
+            </div>
+          </div>
+
+          <div style="font-size: 12px; color: #8e9ba8; padding: 12px; background: #1d252c; border-radius: 8px;">
+            <strong>Security Note:</strong> API keys are shown only once at creation. Store them securely and rotate regularly.
+          </div>
+        </div>
+
+        <!-- API Keys List Card -->
+        <div class="card" style="grid-column: 1 / -1;">
+          <div class="card-header">
+            <h2 class="card-title">API Keys</h2>
+            <button class="btn btn-secondary" onclick="loadApiKeys()">Refresh</button>
+          </div>
+
+          <div id="apiKeysList">
+            <!-- Keys loaded dynamically -->
+          </div>
+        </div>
+
+        <!-- Validate Key Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Validate API Key</h2>
+          </div>
+
+          <div class="input-group">
+            <label>API Key to Validate</label>
+            <input type="text" id="validateKeyInput" placeholder="NRAK-XXXXXXXXXX...">
+          </div>
+
+          <button class="btn btn-primary" onclick="validateApiKey()">Validate Key</button>
+
+          <div id="validateResult" class="hidden" style="margin-top: 16px; padding: 12px; border-radius: 8px;">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- API Explorer View -->
+    <div id="api-view" class="hidden">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="apiAppCount">3</div>
+          <div class="stat-label">Applications</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="policyCount">3</div>
+          <div class="stat-label">Alert Policies</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="deployCount">2</div>
+          <div class="stat-label">Deployments</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="entityCount">3</div>
+          <div class="stat-label">Entities</div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">REST API v2</h2>
+            <div class="status">
+              <span class="status-dot green"></span>
+              <span>Operational</span>
+            </div>
+          </div>
+
+          <ul class="endpoints-list">
+            <li class="endpoint" onclick="tryEndpoint('GET', '/v2/applications.json')">
+              <span class="method method-get">GET</span>
+              <span class="endpoint-path">/v2/applications.json</span>
+            </li>
+            <li class="endpoint" onclick="tryEndpoint('GET', '/v2/applications/12345678.json')">
+              <span class="method method-get">GET</span>
+              <span class="endpoint-path">/v2/applications/{id}.json</span>
+            </li>
+            <li class="endpoint" onclick="tryEndpoint('GET', '/v2/alerts_policies.json')">
+              <span class="method method-get">GET</span>
+              <span class="endpoint-path">/v2/alerts_policies.json</span>
+            </li>
+            <li class="endpoint" onclick="tryEndpoint('POST', '/v2/alerts_policies.json', JSON.stringify({policy:{name:'Test Policy',incident_preference:'PER_POLICY'}}, null, 2))">
+              <span class="method method-post">POST</span>
+              <span class="endpoint-path">/v2/alerts_policies.json</span>
+            </li>
+            <li class="endpoint" onclick="tryEndpoint('GET', '/v2/alerts_conditions.json')">
+              <span class="method method-get">GET</span>
+              <span class="endpoint-path">/v2/alerts_conditions.json</span>
+            </li>
+            <li class="endpoint" onclick="tryEndpoint('GET', '/v2/deployments.json')">
+              <span class="method method-get">GET</span>
+              <span class="endpoint-path">/v2/deployments.json</span>
+            </li>
+            <li class="endpoint" onclick="tryEndpoint('POST', '/v2/deployments.json', JSON.stringify({deployment:{revision:'v1.0.0',changelog:'Test deployment',user:'api-user'}}, null, 2))">
+              <span class="method method-post">POST</span>
+              <span class="endpoint-path">/v2/deployments.json</span>
+            </li>
+            <li class="endpoint" onclick="tryEndpoint('GET', '/v2/key_transactions.json')">
+              <span class="method method-get">GET</span>
+              <span class="endpoint-path">/v2/key_transactions.json</span>
+            </li>
+            <li class="endpoint" onclick="tryEndpoint('GET', '/v2/applications/12345678/metrics.json')">
+              <span class="method method-get">GET</span>
+              <span class="endpoint-path">/v2/applications/{id}/metrics.json</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">API Tester</h2>
+          </div>
+
+          <div class="tabs">
+            <button class="tab active" onclick="switchTab('rest')">REST</button>
+            <button class="tab" onclick="switchTab('graphql')">GraphQL</button>
+          </div>
+
+          <div id="rest-panel">
+            <div class="input-group">
+              <label>API Key</label>
+              <input type="text" id="apiKey" value="test-api-key-123" placeholder="Enter API Key">
+            </div>
+
+            <div class="input-group">
+              <label>Method</label>
+              <select id="restMethod">
+                <option value="GET">GET</option>
+                <option value="POST">POST</option>
+                <option value="PUT">PUT</option>
+                <option value="DELETE">DELETE</option>
+              </select>
+            </div>
+
+            <div class="input-group">
+              <label>Endpoint</label>
+              <input type="text" id="restEndpoint" value="/v2/applications.json" placeholder="/v2/...">
+            </div>
+
+            <div class="input-group" id="restBodyGroup">
+              <label>Request Body (JSON)</label>
+              <textarea id="restBody" placeholder='{"key": "value"}'></textarea>
+            </div>
+
+            <button class="btn btn-primary" onclick="sendRestRequest()">Send Request</button>
+            <button class="btn btn-secondary" onclick="resetStore()">Reset Data</button>
+          </div>
+
+          <div id="graphql-panel" class="hidden">
+            <div class="input-group">
+              <label>API Key</label>
+              <input type="text" id="gqlApiKey" value="test-api-key-123" placeholder="Enter API Key">
+            </div>
+
+            <div class="input-group">
+              <label>GraphQL Query</label>
+              <textarea id="gqlQuery" placeholder="{ actor { ... } }">{
+  actor {
+    account(id: 12345) {
+      nrql(query: "SELECT count(*) FROM Transaction") {
+        results
+      }
+    }
+  }
+}</textarea>
+            </div>
+
+            <button class="btn btn-primary" onclick="sendGraphQLRequest()">Execute Query</button>
+          </div>
+
+          <div class="response-area">
+            <div class="response-header">
+              <span>Response</span>
+              <span class="response-status" id="responseStatus"></span>
+            </div>
+            <pre class="response-body" id="responseBody">Click an endpoint or send a request to see the response</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">NerdGraph GraphQL</h2>
+            <div class="status">
+              <span class="status-dot green"></span>
+              <span>Operational</span>
+            </div>
+          </div>
+
+          <p style="color: #8e9ba8; font-size: 14px; margin-bottom: 16px;">
+            POST to <code style="background: #1d252c; padding: 2px 6px; border-radius: 4px;">/graphql</code>
+          </p>
+
+          <div style="font-size: 13px; color: #b9c5d0;">
+            <p style="margin-bottom: 8px;"><strong>Supported Queries:</strong></p>
+            <ul style="list-style: disc; margin-left: 20px; line-height: 1.8;">
+              <li>actor.account.nrql - Execute NRQL queries</li>
+              <li>actor.accounts - List accounts</li>
+              <li>actor.entities - Query entities</li>
+              <li>actor.entity - Get entity by GUID</li>
+            </ul>
+
+            <p style="margin: 16px 0 8px;"><strong>Supported Mutations:</strong></p>
+            <ul style="list-style: disc; margin-left: 20px; line-height: 1.8;">
+              <li>alertsNrqlConditionStaticCreate</li>
+              <li>alertsNrqlConditionStaticUpdate</li>
+              <li>dashboardCreate</li>
+              <li>dashboardUpdate</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Sample NRQL Queries</h2>
+          </div>
+
+          <div style="font-size: 13px;">
+            <div class="endpoint" onclick="tryNrql('SELECT count(*) FROM Transaction')">
+              <code style="color: #1ce783;">SELECT count(*) FROM Transaction</code>
+            </div>
+            <div class="endpoint" onclick="tryNrql('SELECT average(duration) FROM Transaction FACET appName')">
+              <code style="color: #1ce783;">SELECT average(duration) FROM Transaction FACET appName</code>
+            </div>
+            <div class="endpoint" onclick="tryNrql('SELECT count(*) FROM Transaction TIMESERIES 5 minutes')">
+              <code style="color: #1ce783;">SELECT count(*) FROM Transaction TIMESERIES 5 minutes</code>
+            </div>
+            <div class="endpoint" onclick="tryNrql('SELECT percentile(duration, 95) FROM Transaction SINCE 1 hour ago')">
+              <code style="color: #1ce783;">SELECT percentile(duration, 95) FROM Transaction SINCE 1 hour ago</code>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let applications = [];
+
+    // Generate random chart data
+    function generateChartData(count, min, max) {
+      return Array.from({ length: count }, () => Math.random() * (max - min) + min);
+    }
+
+    // Render application card
+    function renderAppCard(app) {
+      const throughputData = generateChartData(20, 800, 1500);
+      const errorData = generateChartData(20, 0, app.application_summary.error_rate * 2);
+
+      const healthClass = app.health_status === 'green' ? 'green' :
+                          app.health_status === 'yellow' ? 'yellow' : 'red';
+
+      const apdexColor = app.application_summary.apdex_score >= 0.9 ? '#1ce783' :
+                         app.application_summary.apdex_score >= 0.7 ? '#ffd93d' : '#ff6b6b';
+
+      const apdexRotation = app.application_summary.apdex_score * 360;
+
+      return `
+        <div class="app-card" id="app-${app.id}" onclick="toggleApp(${app.id})">
+          <div class="app-header">
+            <div class="app-info">
+              <span class="status-dot ${healthClass}"></span>
+              <span class="app-name">${app.name}</span>
+              <span class="app-language">${app.language}</span>
+            </div>
+            <div class="app-status">
+              <span class="health-badge ${healthClass}">${app.health_status}</span>
+            </div>
+          </div>
+          <div class="app-body" id="app-body-${app.id}">
+            <!-- RED Metrics -->
+            <div class="red-metrics">
+              <div class="metric-card">
+                <div class="metric-label">Rate (Throughput)</div>
+                <div class="metric-value rate">${app.application_summary.throughput.toLocaleString()}</div>
+                <div class="metric-unit">requests/min</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Errors</div>
+                <div class="metric-value errors">${app.application_summary.error_rate.toFixed(2)}%</div>
+                <div class="metric-unit">error rate</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Duration</div>
+                <div class="metric-value duration">${app.application_summary.response_time.toFixed(1)}</div>
+                <div class="metric-unit">ms avg response</div>
+              </div>
+            </div>
+
+            <!-- Throughput Chart -->
+            <div class="metric-chart">
+              <div class="chart-title">Throughput (last 20 minutes)</div>
+              <div class="chart-bars">
+                ${throughputData.map(v => `<div class="chart-bar" style="height: ${(v / 1500) * 100}%"></div>`).join('')}
+              </div>
+            </div>
+
+            <!-- Error Rate Chart -->
+            <div class="metric-chart">
+              <div class="chart-title">Error Rate (last 20 minutes)</div>
+              <div class="chart-bars">
+                ${errorData.map(v => `<div class="chart-bar error" style="height: ${Math.max((v / 5) * 100, 5)}%"></div>`).join('')}
+              </div>
+            </div>
+
+            <!-- Application Details -->
+            <div class="app-details">
+              <div class="detail-item">
+                <span class="detail-label">Host Count</span>
+                <span class="detail-value">${app.application_summary.host_count}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Instance Count</span>
+                <span class="detail-value">${app.application_summary.instance_count}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Apdex Target</span>
+                <span class="detail-value">${app.application_summary.apdex_target}s</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Last Reported</span>
+                <span class="detail-value">${new Date(app.last_reported_at).toLocaleTimeString()}</span>
+              </div>
+            </div>
+
+            <!-- Apdex Score -->
+            <div class="apdex-container">
+              <div class="apdex-score" style="--apdex-color: ${apdexColor}; --apdex-rotation: ${apdexRotation}">
+                <div class="apdex-value">${app.application_summary.apdex_score.toFixed(2)}</div>
+                <div class="apdex-label">Apdex</div>
+              </div>
+              <div class="apdex-details">
+                <h4>User Satisfaction</h4>
+                <p>
+                  Apdex score measures user satisfaction based on response time.
+                  Target: ${app.application_summary.apdex_target}s.
+                  ${app.application_summary.apdex_score >= 0.9 ? 'Excellent performance!' :
+                    app.application_summary.apdex_score >= 0.7 ? 'Good performance, some room for improvement.' :
+                    'Performance needs attention.'}
+                </p>
+              </div>
+            </div>
+
+            <!-- Metrics Section -->
+            <div class="metrics-section">
+              <div class="metrics-header">
+                <span class="metrics-title">Available Metrics</span>
+                <button class="load-metrics-btn" onclick="event.stopPropagation(); loadMetrics(${app.id})">Load Metrics</button>
+              </div>
+              <div class="metrics-grid" id="metrics-grid-${app.id}">
+                <div style="color: #8e9ba8; font-size: 13px; grid-column: 1/-1;">
+                  Click "Load Metrics" to fetch available metrics for this application
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Load applications
+    async function loadApplications() {
+      try {
+        const response = await fetch('/v2/applications.json', {
+          headers: { 'Api-Key': 'stats-key' }
+        });
+        const data = await response.json();
+        applications = data.applications || [];
+
+        // Update stats
+        document.getElementById('appCount').textContent = applications.length;
+
+        const totalThroughput = applications.reduce((sum, app) => sum + app.application_summary.throughput, 0);
+        document.getElementById('totalThroughput').textContent = totalThroughput.toLocaleString();
+
+        const avgErrorRate = applications.reduce((sum, app) => sum + app.application_summary.error_rate, 0) / applications.length;
+        document.getElementById('avgErrorRate').textContent = avgErrorRate.toFixed(1) + '%';
+
+        const avgResponseTime = applications.reduce((sum, app) => sum + app.application_summary.response_time, 0) / applications.length;
+        document.getElementById('avgResponseTime').textContent = avgResponseTime.toFixed(0) + 'ms';
+
+        // Render app list
+        const appList = document.getElementById('appList');
+        appList.innerHTML = applications.map(renderAppCard).join('');
+      } catch (e) {
+        console.error('Failed to load applications:', e);
+      }
+    }
+
+    // Toggle app expansion
+    function toggleApp(appId) {
+      const card = document.getElementById(`app-${appId}`);
+      card.classList.toggle('expanded');
+    }
+
+    // Load metrics for an application
+    async function loadMetrics(appId) {
+      const metricsGrid = document.getElementById(`metrics-grid-${appId}`);
+      metricsGrid.innerHTML = '<div style="color: #8e9ba8; font-size: 13px;">Loading metrics...</div>';
+
+      try {
+        const response = await fetch(`/v2/applications/${appId}/metrics.json`, {
+          headers: { 'Api-Key': 'test-api-key-123' }
+        });
+        const data = await response.json();
+        const metrics = data.metrics || [];
+
+        if (metrics.length === 0) {
+          metricsGrid.innerHTML = '<div style="color: #8e9ba8; font-size: 13px;">No metrics available</div>';
+          return;
+        }
+
+        // Categorize metrics
+        const getMetricClass = (name) => {
+          if (name.includes('Error')) return 'error-metric';
+          if (name.includes('CPU') || name.includes('Memory')) return 'cpu-metric';
+          if (name.includes('Web') || name.includes('Http') || name.includes('External') || name.includes('Datastore')) return 'perf-metric';
+          return '';
+        };
+
+        metricsGrid.innerHTML = metrics.map(metric => `
+          <div class="metric-item ${getMetricClass(metric.name)}">
+            <div class="metric-name">${metric.name}</div>
+            <div class="metric-values">
+              ${metric.values.map(v => `<span class="metric-value-tag">${v}</span>`).join('')}
+            </div>
+          </div>
+        `).join('');
+      } catch (e) {
+        metricsGrid.innerHTML = `<div style="color: #ff6b6b; font-size: 13px;">Error loading metrics: ${e.message}</div>`;
+      }
+    }
+
+    // Load initial stats for API view
+    async function loadStats() {
+      try {
+        const headers = { 'Api-Key': 'stats-key' };
+
+        const [apps, policies, deployments] = await Promise.all([
+          fetch('/v2/applications.json', { headers }).then(r => r.json()),
+          fetch('/v2/alerts_policies.json', { headers }).then(r => r.json()),
+          fetch('/v2/deployments.json', { headers }).then(r => r.json())
+        ]);
+
+        document.getElementById('apiAppCount').textContent = apps.applications?.length || 0;
+        document.getElementById('policyCount').textContent = policies.policies?.length || 0;
+        document.getElementById('deployCount').textContent = deployments.deployments?.length || 0;
+      } catch (e) {
+        console.error('Failed to load stats:', e);
+      }
+    }
+
+    // View switching
+    function showView(view) {
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelector(`.nav-btn[onclick*="${view}"]`).classList.add('active');
+
+      document.getElementById('apps-view').classList.toggle('hidden', view !== 'apps');
+      document.getElementById('metrics-view').classList.toggle('hidden', view !== 'metrics');
+      document.getElementById('keys-view').classList.toggle('hidden', view !== 'keys');
+      document.getElementById('api-view').classList.toggle('hidden', view !== 'api');
+
+      if (view === 'apps') {
+        loadApplications();
+      } else if (view === 'metrics') {
+        loadAllMetrics();
+      } else if (view === 'keys') {
+        loadApiKeys();
+      } else {
+        loadStats();
+      }
+    }
+
+    // ============ API Keys Functions ============
+
+    // Load and display API keys
+    async function loadApiKeys() {
+      const container = document.getElementById('apiKeysList');
+      container.innerHTML = '<div style="color: #8e9ba8; padding: 20px; text-align: center;">Loading API keys...</div>';
+
+      try {
+        const response = await fetch('/v2/api_keys.json', {
+          headers: { 'Api-Key': document.getElementById('apiKey')?.value || 'test-api-key-123' }
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        const keys = data.api_keys || [];
+
+        // Update stats
+        document.getElementById('totalKeys').textContent = keys.length;
+        document.getElementById('userKeys').textContent = keys.filter(k => k.type === 'USER').length;
+        document.getElementById('ingestKeys').textContent = keys.filter(k => k.type === 'INGEST').length;
+        document.getElementById('browserKeys').textContent = keys.filter(k => k.type === 'BROWSER').length;
+
+        if (keys.length === 0) {
+          container.innerHTML = '<div style="color: #8e9ba8; padding: 20px; text-align: center;">No API keys found</div>';
+          return;
+        }
+
+        container.innerHTML = keys.map(key => renderApiKeyRow(key)).join('');
+      } catch (e) {
+        container.innerHTML = `<div style="color: #ff6b6b; padding: 20px; text-align: center;">Error loading keys: ${e.message}</div>`;
+      }
+    }
+
+    // Render a single API key row
+    function renderApiKeyRow(key) {
+      const typeColors = {
+        USER: '#70b8ff',
+        INGEST: '#ffd93d',
+        BROWSER: '#1ce783'
+      };
+      const typeColor = typeColors[key.type] || '#8e9ba8';
+
+      return `
+        <div class="api-key-row" style="display: flex; align-items: center; justify-content: space-between; padding: 16px; background: #1d252c; border-radius: 8px; margin-bottom: 12px;">
+          <div style="flex: 1;">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+              <span style="font-weight: 600; font-size: 15px;">${key.name}</span>
+              <span style="padding: 3px 8px; background: ${typeColor}22; color: ${typeColor}; border-radius: 4px; font-size: 11px; font-weight: 600;">${key.type}</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 16px; font-size: 13px; color: #8e9ba8;">
+              <span style="font-family: monospace;">****${key.keyLastFour}</span>
+              <span>ID: ${key.id}</span>
+              <span>Created: ${new Date(key.createdAt).toLocaleDateString()}</span>
+            </div>
+            ${key.notes ? `<div style="font-size: 12px; color: #8e9ba8; margin-top: 8px;">${key.notes}</div>` : ''}
+            <div style="display: flex; gap: 6px; margin-top: 8px;">
+              ${key.permissions.map(p => `<span style="font-size: 10px; padding: 2px 6px; background: #2a3744; border-radius: 4px;">${p}</span>`).join('')}
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn btn-secondary" onclick="rotateKey(${key.id})" style="font-size: 12px; padding: 6px 12px;">Rotate</button>
+            <button class="btn btn-secondary" onclick="deleteKey(${key.id})" style="font-size: 12px; padding: 6px 12px; color: #ff6b6b;">Delete</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // Create a new API key
+    async function createApiKey() {
+      const name = document.getElementById('newKeyName').value.trim();
+      const type = document.getElementById('newKeyType').value;
+      const notes = document.getElementById('newKeyNotes').value.trim();
+
+      if (!name) {
+        alert('Please enter a key name');
+        return;
+      }
+
+      try {
+        const response = await fetch('/v2/api_keys.json', {
+          method: 'POST',
+          headers: {
+            'Api-Key': document.getElementById('apiKey')?.value || 'test-api-key-123',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            api_key: { name, type, notes }
+          })
+        });
+
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error?.message || `HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        // Show the new key
+        document.getElementById('newKeyValue').value = data.api_key.key;
+        document.getElementById('newKeyDisplay').classList.remove('hidden');
+
+        // Clear form
+        document.getElementById('newKeyName').value = '';
+        document.getElementById('newKeyNotes').value = '';
+
+        // Reload keys list
+        loadApiKeys();
+      } catch (e) {
+        alert('Error creating key: ' + e.message);
+      }
+    }
+
+    // Copy key to clipboard
+    function copyKey() {
+      const keyInput = document.getElementById('newKeyValue');
+      keyInput.select();
+      document.execCommand('copy');
+      alert('API key copied to clipboard!');
+    }
+
+    // Rotate an API key
+    async function rotateKey(keyId) {
+      if (!confirm('Are you sure you want to rotate this key? The old key will stop working immediately.')) {
+        return;
+      }
+
+      try {
+        const response = await fetch(`/v2/api_keys/${keyId}/rotate.json`, {
+          method: 'POST',
+          headers: {
+            'Api-Key': document.getElementById('apiKey')?.value || 'test-api-key-123'
+          }
+        });
+
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error?.message || `HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        // Show the new key
+        document.getElementById('newKeyValue').value = data.api_key.key;
+        document.getElementById('newKeyDisplay').classList.remove('hidden');
+
+        // Reload keys list
+        loadApiKeys();
+      } catch (e) {
+        alert('Error rotating key: ' + e.message);
+      }
+    }
+
+    // Delete an API key
+    async function deleteKey(keyId) {
+      if (!confirm('Are you sure you want to delete this API key? This action cannot be undone.')) {
+        return;
+      }
+
+      try {
+        const response = await fetch(`/v2/api_keys/${keyId}.json`, {
+          method: 'DELETE',
+          headers: {
+            'Api-Key': document.getElementById('apiKey')?.value || 'test-api-key-123'
+          }
+        });
+
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error?.message || `HTTP ${response.status}`);
+        }
+
+        loadApiKeys();
+      } catch (e) {
+        alert('Error deleting key: ' + e.message);
+      }
+    }
+
+    // Validate an API key
+    async function validateApiKey() {
+      const keyToValidate = document.getElementById('validateKeyInput').value.trim();
+      const resultDiv = document.getElementById('validateResult');
+
+      if (!keyToValidate) {
+        alert('Please enter an API key to validate');
+        return;
+      }
+
+      try {
+        const response = await fetch('/v2/api_keys/validate.json', {
+          method: 'POST',
+          headers: {
+            'Api-Key': document.getElementById('apiKey')?.value || 'test-api-key-123',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ key: keyToValidate })
+        });
+
+        const data = await response.json();
+
+        resultDiv.classList.remove('hidden');
+
+        if (data.valid) {
+          resultDiv.style.background = 'rgba(28, 231, 131, 0.1)';
+          resultDiv.style.border = '1px solid #1ce783';
+          resultDiv.innerHTML = `
+            <div style="color: #1ce783; font-weight: 600; margin-bottom: 8px;">Valid API Key</div>
+            <div style="font-size: 13px; color: #b9c5d0;">
+              <div>Name: ${data.key_info.name}</div>
+              <div>Type: ${data.key_info.type}</div>
+              <div>Account: ${data.key_info.account_id}</div>
+              <div>Permissions: ${data.key_info.permissions.join(', ')}</div>
+            </div>
+          `;
+        } else {
+          resultDiv.style.background = 'rgba(255, 107, 107, 0.1)';
+          resultDiv.style.border = '1px solid #ff6b6b';
+          resultDiv.innerHTML = `
+            <div style="color: #ff6b6b; font-weight: 600;">Invalid API Key</div>
+            <div style="font-size: 13px; color: #8e9ba8; margin-top: 4px;">${data.error || 'Key not found or expired'}</div>
+          `;
+        }
+      } catch (e) {
+        resultDiv.classList.remove('hidden');
+        resultDiv.style.background = 'rgba(255, 107, 107, 0.1)';
+        resultDiv.style.border = '1px solid #ff6b6b';
+        resultDiv.innerHTML = `<div style="color: #ff6b6b;">Error: ${e.message}</div>`;
+      }
+    }
+
+    // Load all metrics for all applications
+    async function loadAllMetrics() {
+      const container = document.getElementById('all-metrics-container');
+      const perfSummary = document.getElementById('perf-summary');
+
+      try {
+        // First load applications
+        const appsResponse = await fetch('/v2/applications.json', {
+          headers: { 'Api-Key': 'test-api-key-123' }
+        });
+        const appsData = await appsResponse.json();
+        const apps = appsData.applications || [];
+
+        // Update stats
+        document.getElementById('metricsAppCount').textContent = apps.length;
+
+        const avgApdex = apps.reduce((sum, app) => sum + app.application_summary.apdex_score, 0) / apps.length;
+        document.getElementById('avgApdex').textContent = avgApdex.toFixed(2);
+
+        // Load metrics for each app
+        let allMetricsHtml = '';
+        let totalValues = 0;
+
+        for (const app of apps) {
+          const metricsResponse = await fetch(`/v2/applications/${app.id}/metrics.json`, {
+            headers: { 'Api-Key': 'test-api-key-123' }
+          });
+          const metricsData = await metricsResponse.json();
+          const metrics = metricsData.metrics || [];
+
+          metrics.forEach(m => totalValues += m.values.length);
+
+          const healthClass = app.health_status === 'green' ? 'green' :
+                              app.health_status === 'yellow' ? 'yellow' : 'red';
+
+          const getMetricClass = (name) => {
+            if (name.includes('Error')) return 'error-metric';
+            if (name.includes('CPU') || name.includes('Memory')) return 'cpu-metric';
+            if (name.includes('Web') || name.includes('Http') || name.includes('External') || name.includes('Datastore')) return 'perf-metric';
+            return '';
+          };
+
+          allMetricsHtml += `
+            <div style="margin-bottom: 24px;">
+              <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #2a3744;">
+                <span class="status-dot ${healthClass}"></span>
+                <span style="font-size: 16px; font-weight: 600;">${app.name}</span>
+                <span class="app-language">${app.language}</span>
+                <span style="margin-left: auto; font-size: 13px; color: #8e9ba8;">${metrics.length} metrics</span>
+              </div>
+              <div class="metrics-grid">
+                ${metrics.map(metric => `
+                  <div class="metric-item ${getMetricClass(metric.name)}">
+                    <div class="metric-name">${metric.name}</div>
+                    <div class="metric-values">
+                      ${metric.values.map(v => `<span class="metric-value-tag">${v}</span>`).join('')}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        container.innerHTML = allMetricsHtml;
+        document.getElementById('totalValues').textContent = totalValues;
+
+        // Update performance summary
+        perfSummary.innerHTML = apps.map(app => `
+          <div style="background: #1d252c; border-radius: 8px; padding: 16px; margin-bottom: 12px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+              <span style="font-weight: 600;">${app.name}</span>
+              <span class="health-badge ${app.health_status}">${app.health_status}</span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;">
+              <div class="detail-item">
+                <span class="detail-label">Response Time</span>
+                <span class="detail-value">${app.application_summary.response_time.toFixed(1)}ms</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Throughput</span>
+                <span class="detail-value">${app.application_summary.throughput.toLocaleString()} rpm</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Error Rate</span>
+                <span class="detail-value" style="color: ${app.application_summary.error_rate > 1 ? '#ff6b6b' : '#1ce783'}">
+                  ${app.application_summary.error_rate.toFixed(2)}%
+                </span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Apdex</span>
+                <span class="detail-value" style="color: ${app.application_summary.apdex_score >= 0.9 ? '#1ce783' : app.application_summary.apdex_score >= 0.7 ? '#ffd93d' : '#ff6b6b'}">
+                  ${app.application_summary.apdex_score.toFixed(2)}
+                </span>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+      } catch (e) {
+        container.innerHTML = `<div style="color: #ff6b6b; padding: 20px; text-align: center;">Error loading metrics: ${e.message}</div>`;
+      }
+    }
+
+    // Initialize
+    loadApplications();
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelector(`.tab[onclick*="${tab}"]`).classList.add('active');
+
+      document.getElementById('rest-panel').classList.toggle('hidden', tab !== 'rest');
+      document.getElementById('graphql-panel').classList.toggle('hidden', tab !== 'graphql');
+    }
+
+    function tryEndpoint(method, path, body = '') {
+      document.getElementById('restMethod').value = method;
+      document.getElementById('restEndpoint').value = path;
+      document.getElementById('restBody').value = body;
+      switchTab('rest');
+      sendRestRequest();
+    }
+
+    function tryNrql(query) {
+      document.getElementById('gqlQuery').value = `{
+  actor {
+    account(id: 12345) {
+      nrql(query: "${query}") {
+        results
+      }
+    }
+  }
+}`;
+      switchTab('graphql');
+      sendGraphQLRequest();
+    }
+
+    async function sendRestRequest() {
+      const method = document.getElementById('restMethod').value;
+      const endpoint = document.getElementById('restEndpoint').value;
+      const apiKey = document.getElementById('apiKey').value;
+      const body = document.getElementById('restBody').value;
+
+      try {
+        const options = {
+          method,
+          headers: {
+            'Api-Key': apiKey,
+            'Content-Type': 'application/json'
+          }
+        };
+
+        if (method !== 'GET' && body) {
+          options.body = body;
+        }
+
+        const response = await fetch(endpoint, options);
+        const data = await response.json();
+
+        showResponse(response.status, data);
+        loadStats();
+      } catch (e) {
+        showResponse(0, { error: e.message });
+      }
+    }
+
+    async function sendGraphQLRequest() {
+      const query = document.getElementById('gqlQuery').value;
+      const apiKey = document.getElementById('gqlApiKey').value;
+
+      try {
+        const response = await fetch('/graphql', {
+          method: 'POST',
+          headers: {
+            'Api-Key': apiKey,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ query })
+        });
+
+        const data = await response.json();
+        showResponse(response.status, data);
+      } catch (e) {
+        showResponse(0, { error: e.message });
+      }
+    }
+
+    async function resetStore() {
+      try {
+        const response = await fetch('/mock/reset', { method: 'POST' });
+        const data = await response.json();
+        showResponse(response.status, data);
+        loadStats();
+        loadApplications();
+      } catch (e) {
+        showResponse(0, { error: e.message });
+      }
+    }
+
+    function showResponse(status, data) {
+      const statusEl = document.getElementById('responseStatus');
+      const bodyEl = document.getElementById('responseBody');
+
+      statusEl.textContent = status || 'Error';
+      statusEl.className = 'response-status ' + (status >= 200 && status < 300 ? 'success' : 'error');
+      bodyEl.textContent = JSON.stringify(data, null, 2);
+    }
+
+    // Auto-refresh metrics every 30 seconds
+    setInterval(() => {
+      if (!document.getElementById('apps-view').classList.contains('hidden')) {
+        loadApplications();
+      }
+    }, 30000);
+  </script>
+</body>
+</html>
